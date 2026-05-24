@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <a href="/patients" class="back-link">&larr; 返回列表</a>
+        <h1>{{ patient.name }}</h1>
+    </div>
+    <div style="display:flex;gap:8px">
+        {% if visits %}<button class="btn btn-outline btn-sm" onclick="openPhotoCompare()">舌象对比</button>{% endif %}
+        <button class="btn btn-primary" onclick="resetVisitForm();toggleModal('addVisitModal')">+ 添加就诊</button>
+    </div>
+</div>
+
+<div class="info-card">
+    <div class="info-grid">
+        <div class="info-item"><span class="info-label">性别</span><span class="info-value">{{ patient.gender or '-' }}</span></div>
+        <div class="info-item"><span class="info-label">年龄</span><span class="info-value">{{ patient.age if patient.age else '-' }}</span></div>
+        <div class="info-item"><span class="info-label">电话</span><span class="info-value">{{ patient.phone or '-' }}</span></div>
+        <div class="info-item"><span class="info-label">地址</span><span class="info-value">{{ patient.address or '-' }}</span></div>
+        <div class="info-item"><span class="info-label">出生</span><span class="info-value">{{ patient.birth_date or '-' }}{% if patient.birth_time %} {{ patient.birth_time }}{% endif %}</span></div>
+        <div class="info-item"><span class="info-label">宗门</span><span class="info-value">{% if patient.family_name %}<a href="/family/{{ patient.family_id }}" class="family-badge">{{ patient.family_name }}</a>{% else %}<span class="text-muted">-</span>{% endif %}</span></div>
+        <div class="info-item full-width"><span class="info-label">备注</span><span class="info-value">{{ patient.notes or '-' }}</span></div>
+    </div>
+    <button class="btn btn-sm btn-outline" style="margin-top:12px" onclick="editPatient({{ patient.id }},'{{ patient.name|e }}','{{ patient.gender|e }}',{{ patient.age or 0 }},'{{ patient.phone|e }}','{{ patient.address or ''|e }}',`{{ patient.notes or ''|e }}`,'{{ patient.family_id or '' }}','{{ patient.birth_date or '' }}','{{ patient.birth_time or '' }}')">编辑基本信息</button>
+</div>
+
+<!-- 八字 -->
+{% if bazi %}
+<div class="bazi-section" style="margin-top:24px">
+    <h2>八字命盘</h2>
+    <div class="bazi-grid">
+        <div class="bazi-pillar"><div class="bazi-label">年柱</div><div class="bazi-ganzhi">{{ bazi.四柱.年 }}</div><div class="bazi-meta">十神：{{ bazi.十神.年 }} · 纳音：{{ bazi.纳音.年 }}</div></div>
+        <div class="bazi-pillar"><div class="bazi-label">月柱</div><div class="bazi-ganzhi">{{ bazi.四柱.月 }}</div><div class="bazi-meta">十神：{{ bazi.十神.月 }} · 纳音：{{ bazi.纳音.月 }}</div></div>
+        <div class="bazi-pillar bazi-day"><div class="bazi-label">日柱</div><div class="bazi-ganzhi">{{ bazi.四柱.日 }}</div><div class="bazi-meta">日主：{{ bazi.日主 }}({{ bazi.日主五行 }}) · 纳音：{{ bazi.纳音.日 }}</div></div>
+        <div class="bazi-pillar"><div class="bazi-label">时柱</div><div class="bazi-ganzhi">{{ bazi.四柱.时 }}</div><div class="bazi-meta">十神：{{ bazi.十神.时 }} · 纳音：{{ bazi.纳音.时 }}</div></div>
+    </div>
+    <div class="bazi-details">
+        <div class="bazi-row"><span>八字：<strong>{{ bazi.八字 }}</strong></span><span>生肖：{{ bazi.生肖 }}</span></div>
+        <div class="bazi-wuxing">{% for e,c in bazi.五行统计.items() %}<span class="wuxing-tag wuxing-{{ e }}">{{ e }}:{{ c }}</span>{% endfor %}</div>
+    </div>
+    {% if wuyun %}
+    <div class="wuyun-section">
+        <h3>五运六气 · 先天体质</h3>
+        <div class="wuyun-header-row">
+            <span><strong>{{ wuyun.年份干支 }}</strong></span>
+            <span>大运：<strong class="wuyun-dayun">{{ wuyun.大运 }}</strong></span>
+            <span>司天：{{ wuyun.司天 }}</span>
+            <span>在泉：{{ wuyun.在泉 }}</span>
+            <span class="wuyun-tag">{{ wuyun.体质偏性 }}</span>
+        </div>
+
+        {% set p = wuyun.大运档案 %}
+        {% if p and p.体质概括 %}
+        <div class="wuyun-grid">
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">体质概括</div>
+                <div class="wuyun-card-text">{{ p.体质概括 }}</div>
+            </div>
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">脏腑偏向</div>
+                <div class="wuyun-card-text">{{ p.脏腑偏向 }}</div>
+            </div>
+        </div>
+        <div class="wuyun-grid">
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">易患倾向</div>
+                <div class="wuyun-card-text">{{ p.易患倾向 }}</div>
+            </div>
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">性格画像</div>
+                <div class="wuyun-card-text">{{ p.性格画像 }}</div>
+            </div>
+        </div>
+        <div class="wuyun-grid wuyun-grid-3">
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">调治大法</div>
+                <div class="wuyun-card-text">{{ p.调治大法 }}</div>
+            </div>
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">经络调理</div>
+                <div class="wuyun-card-text">{{ p.经络调理 }}</div>
+            </div>
+            <div class="wuyun-card wuyun-card-highlight">
+                <div class="wuyun-card-title">食材推荐</div>
+                <div class="wuyun-card-text">{{ p.食材推荐 }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% set si = wuyun.司天档案 %}
+        {% if si and si.全年特点 %}
+        <div class="wuyun-grid">
+            <div class="wuyun-card">
+                <div class="wuyun-card-title">司天影响 · {{ wuyun.司天 }}</div>
+                <div class="wuyun-card-text">{{ si.全年特点 }}</div>
+                <div style="margin-top:8px;font-size:13px;color:var(--text-muted)">
+                    <div>上半年：{{ si.上半年 }}</div>
+                    <div>下半年：{{ si.下半年 }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if wuyun.季节加成 %}
+        <div class="wuyun-grid">
+            <div class="wuyun-card wuyun-card-note">
+                <div class="wuyun-card-title">季节叠加</div>
+                <div class="wuyun-card-text">{{ wuyun.季节加成 }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>{% endif %}
+</div>{% endif %}
+
+<!-- 就诊记录 -->
+<h2 style="margin-top:32px">就诊记录 <span class="badge">{{ visits|length }}</span></h2>
+
+{% if visits %}
+    {% for v in visits %}
+    <div class="visit-card" id="visit-{{ v.id }}">
+        <div class="visit-header">
+            <div>
+                <span class="visit-date">{{ v.visit_date }}</span><span class="visit-id">#{{ v.id }}</span>
+                {% if v.is_follow_up %}<span class="visit-tag" style="background:#e8f5e9;color:#27ae60;border:1px solid #27ae6040">复诊</span>{% endif %}
+                {% for t in v.tags %}<span class="visit-tag" style="background:{{ t.color }}20;color:{{ t.color }};border:1px solid {{ t.color }}40">{{ t.name }}</span>{% endfor %}
+            </div>
+            <div class="visit-actions">
+                <a href="/visit/{{ v.id }}/print" target="_blank" class="btn btn-sm btn-outline" title="打印处方">打印</a>
+                <button class="btn btn-sm btn-outline edit-visit-btn" data-visit='{{ {"id":v.id,"date":v.visit_date,"complaint":v.chief_complaint or "","diagnosis":v.diagnosis or "","notes":v.notes or "","herbs":v.herbs,"instructions":v.instructions or "","days":v.days,"tags":v.tags|map(attribute="name")|list}|tojson }}'>编辑</button>
+                <form method="POST" action="/visit/{{ v.id }}/delete" style="display:inline" onsubmit="return confirmDelete('确定删除？')"><button class="btn btn-sm btn-danger">删除</button></form>
+            </div>
+        </div>
+        <div class="visit-body">
+            <div class="photo-section"><h4>舌苔照片 <span class="photo-count">({{ v.photos|length }})</span></h4>
+                <div class="photo-grid">
+                    {% for photo in v.photos %}<div class="photo-item"><img src="{{ url_for('static',filename='uploads/'+photo) }}" onclick="showImage(this.src)"><button class="photo-delete-btn" onclick="deletePhoto({{ v.id }},'{{ photo }}',this.parentElement)">&times;</button></div>{% endfor %}
+                    {% if not v.photos %}<div class="photo-empty">暂无</div>{% endif %}
+                </div>
+            </div>
+            {% if v.is_follow_up and v.prev_complaint %}
+            <div class="followup-compare">
+                <div class="fu-item"><span class="fu-label">上次主诉</span><span class="fu-old">{{ v.prev_complaint }}</span></div>
+                <div class="fu-arrow">→</div>
+                <div class="fu-item"><span class="fu-label">本次主诉</span><span class="fu-new">{{ v.chief_complaint }}</span></div>
+            </div>
+            {% elif v.chief_complaint %}<div class="field-block"><label>主诉</label><p>{{ v.chief_complaint }}</p></div>{% endif %}
+            {% if v.diagnosis %}<div class="field-block"><label>诊断</label><p>{{ v.diagnosis }}</p></div>{% endif %}
+            <div class="prescription-section"><h4>中药处方</h4>
+                {% if v.herbs %}<table class="prescription-table"><thead><tr><th>灵药</th><th>剂量(g)</th></tr></thead><tbody>{% for h in v.herbs %}<tr><td>{{ h.name }}</td><td>{{ h.dosage }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="text-muted">暂无</p>{% endif %}
+                {% if v.instructions %}<div class="field-block" style="margin-top:8px"><label>用法</label><p>{{ v.instructions }}</p></div>{% endif %}
+                {% if v.days %}<p class="text-muted">共 {{ v.days }} 剂</p>{% endif %}
+            </div>
+            {% if v.notes %}<div class="field-block"><label>备注</label><p>{{ v.notes }}</p></div>{% endif %}
+        </div>
+    </div>{% endfor %}
+{% else %}<div class="empty-state">暂无就诊记录</div>{% endif %}
+
+<!-- 添加就诊弹窗 -->
+<div id="addVisitModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('addVisitModal')"></div>
+    <div class="modal-content modal-wide">
+        <div class="modal-header"><h2 id="visitModalTitle">添加就诊记录</h2><button class="btn-close" onclick="toggleModal('addVisitModal')">&times;</button></div>
+        <form id="visitForm" method="POST" action="/patient/{{ patient.id }}/visit/add" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group"><label>就诊日期 <span class="required">*</span></label><input type="date" name="visit_date" id="visitDate" required></div>
+                <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:4px">
+                    <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" name="is_follow_up" value="1" id="isFollowUp"> 复诊（对比上次变化）</label>
+                </div>
+            </div>
+            <div class="form-group"><label>舌苔照片</label><input type="file" name="photos" accept="image/*" multiple></div>
+            <div id="conflictWarnings" style="display:none;margin-bottom:12px;padding:10px 14px;background:var(--danger-bg);border-radius:var(--radius-sm);color:var(--danger);font-size:13px;border-left:3px solid var(--danger)"></div>
+            <div class="form-group"><label>主诉</label><input type="text" name="chief_complaint" id="chiefComplaint"></div>
+            <div class="form-group"><label>诊断</label><input type="text" name="diagnosis" id="diagnosis"></div>
+            <!-- 处方区+模板导入 -->
+            <div class="form-group">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <label>中药处方</label>
+                    <div>
+                        <select id="templateSelect" onchange="loadTemplate(this.value)" style="font-size:12px;padding:4px 8px;width:auto"><option value="">导入丹方...</option>{% for tp in templates %}<option value="{{ tp.id }}">{{ tp.name }}</option>{% endfor %}</select>
+                    </div>
+                </div>
+                <div id="herbList"></div>
+                <div style="display:flex;gap:8px">
+                    <input type="text" id="herbSearchInput" placeholder="输入灵药名自动补全..." oninput="searchHerb()" style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:4px;font-size:14px">
+                    <button type="button" class="btn btn-sm btn-outline" onclick="addHerb();document.getElementById('herbSearchInput').value=''">+ 添加</button>
+                </div>
+                <div id="herbSuggestions" style="display:none;max-height:150px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;margin-top:2px"></div>
+            </div>
+            <div class="form-row"><div class="form-group"><label>用法</label><input type="text" name="instructions" id="instructions" placeholder="如：水煎服，每日一剂"></div><div class="form-group" style="max-width:100px"><label>剂数</label><input type="number" name="days" id="days" value="7" min="1"></div></div>
+            <!-- 标签 -->
+            <div class="form-group"><label>医案标签</label><div id="tagSelect" style="display:flex;flex-wrap:wrap;gap:6px">{% for t in all_tags %}<label style="font-size:13px;cursor:pointer"><input type="checkbox" name="tags" value="{{ t.id }}" class="tag-cb"> <span style="background:{{ t.color }}20;color:{{ t.color }};padding:2px 8px;border-radius:10px;font-size:12px">{{ t.name }}</span></label>{% endfor %}<input type="text" id="newTagInput" placeholder="新标签..." style="width:80px;padding:2px 8px;border:1px dashed var(--border);border-radius:10px;font-size:12px" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewTag()}"></div></div>
+            <div class="form-group"><label>备注</label><textarea name="visit_notes" id="visitNotes" rows="2"></textarea></div>
+            <div class="form-actions"><button type="button" class="btn btn-secondary" onclick="toggleModal('addVisitModal')">取消</button><button type="submit" class="btn btn-primary">保存</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- 图片查看器 -->
+<div id="imageViewer" class="modal" style="display:none" onclick="this.style.display='none'"><img id="viewerImage" src="" style="max-width:90%;max-height:90%;object-fit:contain;border-radius:4px"></div>
+
+<!-- 舌象对比弹窗 -->
+<div id="photoCompareModal" class="modal" style="display:none"><div class="modal-overlay" onclick="toggleModal('photoCompareModal')"></div><div class="modal-content" style="max-width:900px"><div class="modal-header"><h2>舌象历史对比</h2><button class="btn-close" onclick="toggleModal('photoCompareModal')">&times;</button></div><div id="compareContent" style="display:flex;gap:12px;overflow-x:auto"></div></div></div>
+
+<!-- 编辑修仙者弹窗 -->
+<div id="editPatientModal" class="modal" style="display:none"><div class="modal-overlay" onclick="toggleModal('editPatientModal')"></div><div class="modal-content"><div class="modal-header"><h2>编辑修仙者信息</h2><button class="btn-close" onclick="toggleModal('editPatientModal')">&times;</button></div><form id="editPatientForm" method="POST"><div class="form-group"><label>姓名*</label><input type="text" name="name" id="editName" required></div><div class="form-row"><div class="form-group"><label>性别</label><select name="gender" id="editGender"><option value="">-</option><option value="男">男</option><option value="女">女</option></select></div><div class="form-group"><label>年龄</label><input type="number" name="age" id="editAge" min="0"></div></div><div class="form-group"><label>电话</label><input type="text" name="phone" id="editPhone"></div><div class="form-group"><label>地址</label><input type="text" name="address" id="editAddress"></div><div class="form-row"><div class="form-group"><label>出生日期</label><input type="date" name="birth_date" id="editBirthDate"></div><div class="form-group"><label>出生时间</label><input type="time" name="birth_time" id="editBirthTime"></div></div><div class="form-group"><label>家庭</label><select name="family_id" id="editFamilyId"><option value="">无</option>{% for f in all_families %}<option value="{{ f.id }}">{{ f.family_name }}</option>{% endfor %}</select></div><div class="form-group"><label>备注</label><textarea name="notes" id="editNotes" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="toggleModal('editPatientModal')">取消</button><button type="submit" class="btn btn-primary">保存</button></div></form></div></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let herbCounter=0;
+
+function toggleModal(id){document.getElementById(id).style.display=document.getElementById(id).style.display==='none'?'flex':'none'}
+function showImage(s){document.getElementById('viewerImage').src=s;document.getElementById('imageViewer').style.display='flex'}
+
+// Herb autocomplete
+let herbTimeout;
+async function searchHerb(){
+    clearTimeout(herbTimeout);
+    const q=document.getElementById('herbSearchInput').value.trim();
+    if(q.length<1){document.getElementById('herbSuggestions').style.display='none';return}
+    herbTimeout=setTimeout(async()=>{
+        const r=await fetch('/api/herbs?q='+encodeURIComponent(q));const herbs=await r.json();
+        const s=document.getElementById('herbSuggestions');s.innerHTML='';
+        if(herbs.length===0){s.style.display='none';return}
+        herbs.forEach(h=>{const d=document.createElement('div');d.style.cssText='padding:6px 10px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border)';d.textContent=h.name+' '+h.pinyin+' ('+h.nature+') '+h.min_dosage+'-'+h.max_dosage+'g';d.onclick=()=>{addHerb(h.name,h.min_dosage+'');document.getElementById('herbSearchInput').value='';s.style.display='none'};s.appendChild(d)})
+        s.style.display='block'
+    },200)
+}
+
+function addHerb(name='',dosage=''){
+    herbCounter++;const d=document.createElement('div');d.className='herb-row';
+    d.innerHTML=`<input type="text" class="herb-name" placeholder="灵药名" value="${name}" oninput="updateHerbs()"><input type="text" class="herb-dosage" placeholder="剂量g" value="${dosage}" oninput="updateHerbs()" style="width:80px"><button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove();updateHerbs()">&times;</button>`;
+    document.getElementById('herbList').appendChild(d);updateHerbs()
+}
+
+function updateHerbs(){
+    let h=document.getElementById('herbsHidden');if(!h){h=document.createElement('input');h.type='hidden';h.name='herbs';h.id='herbsHidden';document.getElementById('visitForm').appendChild(h)}
+    const herbs=[];document.querySelectorAll('#herbList .herb-row').forEach(r=>{const n=r.querySelector('.herb-name').value.trim(),d=r.querySelector('.herb-dosage').value.trim();if(n)herbs.push({name:n,dosage:d})});h.value=JSON.stringify(herbs)
+    checkConflicts()
+}
+async function checkConflicts(){
+    const herbs=[];document.querySelectorAll('#herbList .herb-row').forEach(r=>{const n=r.querySelector('.herb-name').value.trim();if(n)herbs.push({name:n})})
+    if(herbs.length<2){document.getElementById('conflictWarnings').style.display='none';return}
+    try{const r=await fetch('/api/herbs/check_conflicts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({herbs})});const d=await r.json();const w=document.getElementById('conflictWarnings');if(d.warnings.length>0){w.innerHTML=d.warnings.join('<br>');w.style.display='block'}else{w.style.display='none'}}catch(e){}
+}
+
+// Template import
+async function loadTemplate(tid){
+    if(!tid)return;
+    const r=await fetch('/template/'+tid+'/json');const t=await r.json();
+    document.getElementById('herbList').innerHTML='';herbCounter=0;
+    (t.herbs||[]).forEach(h=>addHerb(h.name,h.dosage));
+    if(t.instructions)document.getElementById('instructions').value=t.instructions;
+    if(t.days)document.getElementById('days').value=t.days;
+    document.getElementById('templateSelect').value=''
+}
+
+// Reset form
+function resetVisitForm(){
+    document.getElementById('visitForm').action='/patient/{{ patient.id }}/visit/add';
+    document.getElementById('visitModalTitle').textContent='添加就诊记录';
+    document.getElementById('visitForm').reset();
+    document.getElementById('visitDate').value=new Date().toISOString().split('T')[0];
+    document.getElementById('herbList').innerHTML='';herbCounter=0;
+    document.querySelectorAll('.tag-cb').forEach(cb=>cb.checked=false)
+}
+
+// Edit visit
+// Edit visit via data attributes (avoids JSON double-quote breaking HTML)
+document.addEventListener('click',function(e){
+    var btn=e.target.closest('.edit-visit-btn'); if(!btn)return;
+    try{var d=JSON.parse(btn.getAttribute('data-visit'));}catch(ex){return;}
+    document.getElementById('visitForm').action='/visit/'+d.id+'/edit';
+    document.getElementById('visitModalTitle').textContent='编辑就诊记录';
+    document.getElementById('visitDate').value=d.date||'';
+    document.getElementById('chiefComplaint').value=d.complaint||'';
+    document.getElementById('diagnosis').value=d.diagnosis||'';
+    document.getElementById('visitNotes').value=d.notes||'';
+    document.getElementById('instructions').value=d.instructions||'';
+    document.getElementById('days').value=d.days||7;
+    document.getElementById('herbList').innerHTML='';herbCounter=0;
+    if(d.herbs&&d.herbs.length>0)d.herbs.forEach(function(h){addHerb(h.name,h.dosage)});
+    document.querySelectorAll('.tag-cb').forEach(function(cb){cb.checked=d.tags&&d.tags.indexOf(cb.parentElement.textContent.trim())>=0});
+    toggleModal('addVisitModal');
+});
+
+// Tags
+async function addNewTag(){
+    const inp=document.getElementById('newTagInput');const name=inp.value.trim();
+    if(!name)return;
+    await fetch('/tag/add',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'name='+encodeURIComponent(name)});
+    location.reload()
+}
+
+// Photo comparison
+async function openPhotoCompare(){
+    const r=await fetch('/patient/{{ patient.id }}/photos');const visits=await r.json();
+    const c=document.getElementById('compareContent');c.innerHTML='';
+    visits.forEach(v=>{
+        const col=document.createElement('div');col.style.cssText='flex:1;min-width:200px';
+        col.innerHTML='<h4 style="margin-bottom:8px">'+v.date+'</h4><p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">'+v.complaint+'</p>';
+        v.photos.forEach(p=>{const img=document.createElement('img');img.src='/static/uploads/'+p;img.style.cssText='width:100%;border-radius:4px;margin-bottom:4px;cursor:pointer';img.onclick=()=>showImage(img.src);col.appendChild(img)});
+        if(v.photos.length===0)col.innerHTML+='<div class="photo-empty">无照片</div>';
+        c.appendChild(col)
+    });
+    toggleModal('photoCompareModal')
+}
+
+function editPatient(id,name,gender,age,phone,address,notes,familyId,birthDate,birthTime){
+    document.getElementById('editPatientForm').action='/patient/'+id+'/edit';
+    document.getElementById('editName').value=name;document.getElementById('editGender').value=gender;
+    document.getElementById('editAge').value=age;document.getElementById('editPhone').value=phone;
+    document.getElementById('editAddress').value=address;document.getElementById('editNotes').value=notes;
+    document.getElementById('editFamilyId').value=familyId||'';
+    document.getElementById('editBirthDate').value=birthDate||'';
+    document.getElementById('editBirthTime').value=birthTime||'';
+    toggleModal('editPatientModal')
+}
+
+async function deletePhoto(visitId,filename,element){
+    if(!confirm('确定删除？'))return;
+    const r=await fetch('/visit/'+visitId+'/photo/'+filename+'/delete',{method:'POST'});
+    if(r.ok){element.remove();location.reload()}else alert('删除失败')
+}
+
+// Close suggestions on click outside
+document.addEventListener('click',e=>{if(!e.target.closest('#herbSearchInput')&&!e.target.closest('#herbSuggestions'))document.getElementById('herbSuggestions').style.display='none'});
+document.getElementById('visitDate').value=new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

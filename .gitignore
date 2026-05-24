@@ -1,0 +1,11 @@
+*.db
+__pycache__/
+*.pyc
+.DS_Store
+static/uploads/*
+!static/uploads/.gitkeep
+android/
+offline_app/
+火灮阁.apk
+火灮阁.command
+.env

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="火灮阁">
+    <meta name="theme-color" content="#8B4513">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+    <title>火灮阁</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {% if not hide_nav %}
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">火灮阁</a>
+            <div class="nav-links">
+                <a href="/" class="nav-link">首页</a>
+                <a href="/families" class="nav-link">宗门</a>
+                <a href="/patients" class="nav-link">修仙者</a>
+                <a href="/templates" class="nav-link">丹方</a>
+                <a href="/herbs" class="nav-link">灵药库</a>
+                <a href="/stats" class="nav-link">统计</a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="container{% if hide_nav %} container-home{% endif %}">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-container">
+              {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+    function confirmDelete(msg) { return confirm(msg || '确定要删除吗？'); }
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/static/sw.js');
+    }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <a href="/families" class="back-link">&larr; 返回宗门列表</a>
+        <h1>{{ family.family_name }}</h1>
+    </div>
+    <div>
+        <form method="POST" action="/family/{{ family.id }}/renew" style="display:inline">
+            <button class="btn btn-primary">续费一年</button>
+        </form>
+    </div>
+</div>
+
+<!-- 宗门信息卡片 -->
+<div class="info-card">
+    <div class="info-grid">
+        <div class="info-item"><span class="info-label">联系电话</span><span class="info-value">{{ family.contact_phone or '-' }}</span></div>
+        <div class="info-item">
+            <span class="info-label">年费到期</span>
+            <span class="info-value">
+                {% if family.subscription_expiry %}
+                    <strong class="expiry-{{ family.status }}">{{ family.subscription_expiry }}</strong>
+                    <span class="expiry-tag tag-{{ family.status }}" style="margin-left:6px">
+                        {% if family.status == 'expired' %}已过期 {{ -family.days_left }} 天
+                        {% elif family.status == 'soon' %}还剩 {{ family.days_left }} 天
+                        {% elif family.status == 'ok' %}还剩 {{ family.days_left }} 天
+                        {% elif family.status == 'good' %}还剩 {{ family.days_left }} 天
+                        {% else %}{{ family.subscription_expiry }}
+                        {% endif %}
+                    </span>
+                {% else %}
+                    未设置
+                {% endif %}
+            </span>
+        </div>
+        <div class="info-item"><span class="info-label">成员数</span><span class="info-value">{{ members|length }} 人</span></div>
+        <div class="info-item"><span class="info-label">备注</span><span class="info-value">{{ family.notes or '-' }}</span></div>
+    </div>
+    <button class="btn btn-sm btn-outline" style="margin-top:12px" onclick="editFamily({{ family.id }}, '{{ family.family_name|e }}', '{{ family.contact_phone|e }}', '{{ family.subscription_expiry }}', `{{ family.notes or ''|e }}`)">编辑信息</button>
+</div>
+
+<!-- 成员列表 -->
+<h2 style="margin-top:32px">宗门成员 <span class="badge">{{ members|length }}</span></h2>
+
+<div class="member-list">
+    {% if members %}
+        {% for m in members %}
+        <div class="member-item">
+            <div class="member-info">
+                <a href="/patient/{{ m.id }}" class="member-name">{{ m.name }}</a>
+                <span class="member-meta">{{ m.gender or '' }}{% if m.age %} · {{ m.age }}岁{% endif %}</span>
+                <span class="member-meta">就诊 {{ m.visit_count }} 次</span>
+            </div>
+            <div class="member-actions">
+                <a href="/patient/{{ m.id }}" class="btn btn-sm btn-outline">查看</a>
+                <form method="POST" action="/family/{{ family.id }}/remove-member/{{ m.id }}" style="display:inline" onsubmit="return confirm('确定将 {{ m.name }} 移出此宗门吗？')">
+                    <button class="btn btn-sm btn-danger">移出</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">暂无成员，从下方添加</div>
+    {% endif %}
+</div>
+
+<!-- 添加现有患者 -->
+{% if unassigned %}
+<div class="add-member-section" style="margin-top:24px">
+    <h3>添加未归属修仙者</h3>
+    <form method="POST" action="/family/{{ family.id }}/add-member" class="inline-form">
+        <select name="patient_id" required>
+            <option value="">选择修仙者...</option>
+            {% for p in unassigned %}
+            <option value="{{ p.id }}">{{ p.name }}{% if p.gender %} ({{ p.gender }}){% endif %}{% if p.age %} - {{ p.age }}岁{% endif %}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">加入此宗门</button>
+    </form>
+</div>
+{% endif %}
+
+<!-- 编辑宗门弹窗 -->
+<div id="editFamilyModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('editFamilyModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>编辑宗门信息</h2>
+            <button class="btn-close" onclick="toggleModal('editFamilyModal')">&times;</button>
+        </div>
+        <form id="editFamilyForm" method="POST">
+            <div class="form-group">
+                <label>宗门名称 <span class="required">*</span></label>
+                <input type="text" name="family_name" id="editFamilyName" required>
+            </div>
+            <div class="form-group">
+                <label>联系电话</label>
+                <input type="text" name="contact_phone" id="editContactPhone">
+            </div>
+            <div class="form-group">
+                <label>年费到期日期</label>
+                <input type="date" name="subscription_expiry" id="editExpiry">
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <textarea name="notes" id="editNotes" rows="2"></textarea>
+            </div>
+            <div class="form-actions">
+                <form method="POST" action="/family/{{ family.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除此宗门吗？成员不会被删除，仅解除关联。')">
+                    <button type="submit" class="btn btn-danger">删除宗门</button>
+                </form>
+                <button type="button" class="btn btn-secondary" onclick="toggleModal('editFamilyModal')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleModal(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+}
+
+function editFamily(id, name, phone, expiry, notes) {
+    document.getElementById('editFamilyForm').action = '/family/' + id + '/edit';
+    document.getElementById('editFamilyName').value = name;
+    document.getElementById('editContactPhone').value = phone;
+    document.getElementById('editExpiry').value = expiry;
+    document.getElementById('editNotes').value = notes;
+    toggleModal('editFamilyModal');
+}
+</script>
+{% endblock %}

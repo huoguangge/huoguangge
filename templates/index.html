@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- 火旺仙侠海报 -->
+<div class="hero">
+    <div class="hero-sky-fire"></div>
+    <div class="hero-sun-fire">
+        <div class="hero-sun-core"></div>
+        <div class="hero-sun-flare"></div>
+        <div class="hero-sun-corona"></div>
+    </div>
+    <div class="hero-flames">
+        <div class="hero-flame f1"></div><div class="hero-flame f2"></div>
+        <div class="hero-flame f3"></div><div class="hero-flame f4"></div>
+        <div class="hero-flame f5"></div>
+    </div>
+    <div class="hero-mountains-fire-back"></div>
+    <div class="hero-mountains-fire-front"></div>
+    <div class="hero-mist-fire"></div>
+    <div class="hero-embers">
+        <div class="ember e1"></div><div class="ember e2"></div><div class="ember e3"></div>
+        <div class="ember e4"></div><div class="ember e5"></div><div class="ember e6"></div>
+        <div class="ember e7"></div><div class="ember e8"></div><div class="ember e9"></div>
+        <div class="ember e10"></div><div class="ember e11"></div><div class="ember e12"></div>
+        <div class="ember e13"></div><div class="ember e14"></div><div class="ember e15"></div>
+    </div>
+
+    <!-- 导航链接分散在顶部 -->
+    <div class="hero-nav">
+        <a href="/" class="hero-nav-item active">首 页</a>
+        <span class="hero-nav-sep">·</span>
+        <a href="/families" class="hero-nav-item">宗 门</a>
+        <span class="hero-nav-sep">·</span>
+        <a href="/patients" class="hero-nav-item">修 仙 者</a>
+        <span class="hero-nav-sep">·</span>
+        <a href="/templates" class="hero-nav-item">丹 方</a>
+        <span class="hero-nav-sep">·</span>
+        <a href="/herbs" class="hero-nav-item">灵 药 库</a>
+    </div>
+
+    <div class="hero-content">
+        <a href="/" class="hero-title-link">火 灮 阁</a>
+    </div>
+    <div class="hero-tagline">仙 途 漫 漫 · 以 医 入 道</div>
+</div>
+
+<!-- 到期提醒（宗门级） -->
+{% if alerts %}
+<div class="alert-cards">
+    {% if expired_count > 0 %}
+    <div class="alert-card alert-danger">
+        <div class="alert-count">{{ expired_count }}</div>
+        <div class="alert-label">宗门年费已过期</div>
+    </div>
+    {% endif %}
+    {% if soon_count > 0 %}
+    <div class="alert-card alert-warning">
+        <div class="alert-count">{{ soon_count }}</div>
+        <div class="alert-label">宗门年费即将到期</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="alert-list">
+    <h3>年费到期提醒</h3>
+    {% for a in alerts %}
+    <div class="alert-item alert-{{ a.alert_type }}">
+        <div class="alert-item-info">
+            <a href="/family/{{ a.id }}" class="alert-name">{{ a.family_name }}</a>
+            <span class="alert-meta">{{ a.member_count }}位成员</span>
+            {% if a.contact_phone %}<span class="alert-phone">{{ a.contact_phone }}</span>{% endif %}
+        </div>
+        <div class="alert-item-right">
+            <span class="alert-tag">
+                {% if a.alert_type == 'expired' %}已过期 {{ -a.days }} 天{% else %}还剩 {{ a.days }} 天{% endif %}
+            </span>
+            <form method="POST" action="/family/{{ a.id }}/renew" style="display:inline">
+                <button class="btn btn-sm btn-primary">续费一年</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-card">
+    <div class="empty-icon">&#10003;</div>
+    <p>暂无到期提醒，所有宗门年费均在有效期内</p>
+</div>
+{% endif %}
+
+<!-- 最近修仙者 -->
+<h3 style="margin-top:32px">最近修仙者</h3>
+<table class="table">
+    <thead>
+        <tr>
+            <th>姓名</th>
+            <th>性别</th>
+            <th>年龄</th>
+            <th>所属宗门</th>
+            <th>就诊次数</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if recent_patients %}
+            {% for p in recent_patients %}
+            <tr>
+                <td><a href="/patient/{{ p.id }}" class="patient-name">{{ p.name }}</a></td>
+                <td>{{ p.gender or '-' }}</td>
+                <td>{{ p.age if p.age else '-' }}</td>
+                <td>
+                    {% if p.family_name %}
+                        <span class="family-badge">{{ p.family_name }}</span>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge">{{ p.visit_count }}</span></td>
+                <td class="actions">
+                    <a href="/patient/{{ p.id }}" class="btn btn-sm btn-outline">查看</a>
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="6" class="empty-state">暂无修仙者</td></tr>
+        {% endif %}
+    </tbody>
+</table>
+
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <h1>丹方库</h1>
+    <button class="btn btn-primary" onclick="openAdd()">+ 自创丹方</button>
+</div>
+
+<div class="search-bar"><input type="text" id="formulaSearch" placeholder="输入关键词搜索丹方..." oninput="filterFormulas()"></div>
+
+<div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('classic')">经典丹方 <span class="tab-count">{{ classic_templates|length }}</span></button>
+    <button class="tab-btn" onclick="switchTab('custom')">自创丹方 <span class="tab-count">{{ custom_templates|length }}</span></button>
+</div>
+
+<!-- 经典丹方 -->
+<div id="tab-classic" class="tab-content">
+{% if classic_templates %}
+<div class="template-grid">
+{% for t in classic_templates %}
+    <div class="template-card classic-card">
+        <div class="template-card-header">
+            <h3 onclick="showDetail({{ t.id }})" title="点击查看详情">{{ t.name }}</h3>
+            {% if t.source %}<span class="source-tag">{{ t.source }}</span>{% endif %}
+        </div>
+        {% set herbs = t.herbs|parse_json %}
+        <div class="template-herbs">
+            {% if herbs %}{% for h in herbs %}<span class="herb-chip">{{ h.name }} {{ h.dosage }}g</span>{% endfor %}{% endif %}
+        </div>
+        {% if t.description %}<div class="template-desc">{{ t.description|truncate(80) }}</div>{% endif %}
+        <div class="template-card-footer">
+            <span class="template-meta">{% if t.instructions %}{{ t.instructions }} · {% endif %}{{ t.days }} 剂</span>
+            <button class="btn btn-sm btn-primary" onclick="showDetail({{ t.id }})">查看详情</button>
+        </div>
+    </div>
+{% endfor %}
+</div>
+{% else %}<div class="empty-state">暂无经典丹方</div>{% endif %}
+</div>
+
+<!-- 自创丹方 -->
+<div id="tab-custom" class="tab-content" style="display:none">
+{% if custom_templates %}
+<div class="template-grid">
+{% for t in custom_templates %}
+    <div class="template-card">
+        <div class="template-card-header">
+            <h3 onclick="showDetail({{ t.id }})" title="点击查看详情">{{ t.name }}</h3>
+        </div>
+        {% set herbs = t.herbs|parse_json %}
+        <div class="template-herbs">
+            {% if herbs %}{% for h in herbs %}<span class="herb-chip">{{ h.name }} {{ h.dosage }}g</span>{% endfor %}{% endif %}
+        </div>
+        <div class="template-card-footer">
+            <span class="template-meta">{% if t.instructions %}{{ t.instructions }} · {% endif %}{{ t.days }} 剂</span>
+            <div>
+                <button class="btn btn-sm btn-outline" onclick="showDetail({{ t.id }})">详情</button>
+                <button class="btn btn-sm btn-outline" onclick="editTemplate({{ t.id }},'{{ t.name|e }}','{{ t.herbs|e }}','{{ t.instructions or ''|e }}',{{ t.days }})">编辑</button>
+                <form method="POST" action="/template/{{ t.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除？')"><button class="btn btn-sm btn-danger">删除</button></form>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+</div>
+{% else %}<div class="empty-state">暂无自创丹方</div>{% endif %}
+</div>
+
+<!-- 丹方详情弹窗 -->
+<div id="detailModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('detailModal')"></div>
+    <div class="modal-content modal-wide">
+        <div class="modal-header"><h2 id="detailTitle"></h2><button class="btn-close" onclick="toggleModal('detailModal')">&times;</button></div>
+        <div id="detailBody"></div>
+        <div class="form-actions"><button type="button" class="btn btn-secondary" onclick="toggleModal('detailModal')">关闭</button></div>
+    </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div id="templateModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('templateModal')"></div>
+    <div class="modal-content modal-wide">
+        <div class="modal-header"><h2 id="tmTitle">添加丹方</h2><button class="btn-close" onclick="toggleModal('templateModal')">&times;</button></div>
+        <form id="tmForm" method="POST" action="/template/add">
+            <div class="form-group"><label>丹方名称 <span class="required">*</span></label><input type="text" name="name" id="tmName" required></div>
+            <div class="form-group"><label>灵药</label><div id="tmHerbList"></div><button type="button" class="btn btn-sm btn-outline" onclick="addTmHerb()">+ 添加灵药</button></div>
+            <div class="form-row"><div class="form-group"><label>用法</label><input type="text" name="instructions" id="tmInstructions"></div><div class="form-group" style="max-width:100px"><label>剂数</label><input type="number" name="days" id="tmDays" value="7" min="1"></div></div>
+            <div class="form-actions"><button type="button" class="btn btn-secondary" onclick="toggleModal('templateModal')">取消</button><button type="submit" class="btn btn-primary">保存</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleModal(id){document.getElementById(id).style.display=document.getElementById(id).style.display==='none'?'flex':'none'}
+function switchTab(tab){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.style.display='none');
+    document.querySelector(`[onclick*="switchTab('${tab}')"]`).classList.add('active');
+    document.getElementById('tab-'+tab).style.display='block';
+}
+function filterFormulas(){
+    var q=document.getElementById('formulaSearch').value.toLowerCase();
+    var cards=document.querySelectorAll('.template-card');
+    for(var i=0;i<cards.length;i++){
+        cards[i].style.display=q?(cards[i].textContent.toLowerCase().indexOf(q)>=0?'':'none'):'';
+    }
+}
+var tmHerbCount=0;
+function addTmHerb(n,d){
+    if(!n)n='';if(!d)d='';
+    tmHerbCount++;var div=document.createElement('div');div.className='herb-row';
+    div.innerHTML='<input type="text" class="herb-name" placeholder="灵药名" value="'+n+'" oninput="updateTmHerbs()"><input type="text" class="herb-dosage" placeholder="剂量g" value="'+d+'" oninput="updateTmHerbs()" style="width:80px"><button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove();updateTmHerbs()">&times;</button>';
+    document.getElementById('tmHerbList').appendChild(div);updateTmHerbs();
+}
+function updateTmHerbs(){
+    var h=document.getElementById('tmHerbsHidden');if(!h){h=document.createElement('input');h.type='hidden';h.name='herbs';h.id='tmHerbsHidden';document.getElementById('tmForm').appendChild(h)}
+    var herbs=[];document.querySelectorAll('#tmHerbList .herb-row').forEach(function(r){var n=r.querySelector('.herb-name').value.trim(),d=r.querySelector('.herb-dosage').value.trim();if(n)herbs.push({name:n,dosage:d})});h.value=JSON.stringify(herbs);
+}
+function openAdd(){document.getElementById('tmForm').action='/template/add';document.getElementById('tmTitle').textContent='自创丹方';document.getElementById('tmForm').reset();document.getElementById('tmHerbList').innerHTML='';tmHerbCount=0;toggleModal('templateModal')}
+function editTemplate(id,name,herbs,ins,days){document.getElementById('tmForm').action='/template/'+id+'/edit';document.getElementById('tmTitle').textContent='编辑丹方';document.getElementById('tmName').value=name;document.getElementById('tmInstructions').value=ins||'';document.getElementById('tmDays').value=days;document.getElementById('tmHerbList').innerHTML='';tmHerbCount=0;try{JSON.parse(herbs).forEach(function(h){addTmHerb(h.name,h.dosage)})}catch(e){};toggleModal('templateModal')}
+async function showDetail(id){
+    var r=await fetch('/template/'+id+'/json');var d=await r.json();
+    document.getElementById('detailTitle').textContent=d.name;
+    var html='';
+    if(d.source)html+='<p style="color:var(--text-muted);font-size:13px;margin-bottom:12px">出处：<strong>'+d.source+'</strong> · 类别：'+d.category+'</p>';
+    if(d.description)html+='<div style="background:#fdf8f3;padding:14px;border-radius:8px;margin-bottom:16px;font-size:14px;line-height:1.8">'+d.description+'</div>';
+    if(d.herbs&&d.herbs.length>0){
+        html+='<h4 style="margin-bottom:8px">组成</h4><div class="template-herbs" style="margin-bottom:12px">';
+        d.herbs.forEach(function(h){html+='<span class="herb-chip" style="font-size:15px;padding:6px 14px">'+h.name+' <strong>'+h.dosage+'g</strong></span>'});
+        html+='</div>';
+    }
+    if(d.instructions)html+='<div style="margin-bottom:8px"><strong>用法：</strong>'+d.instructions+'</div>';
+    html+='<div style="margin-bottom:12px"><strong>剂数：</strong>'+d.days+' 剂</div>';
+    document.getElementById('detailBody').innerHTML=html;
+    toggleModal('detailModal');
+}
+</script>
+{% endblock %}

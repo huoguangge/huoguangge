@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>处方笺 - {{ visit.patient_name }}</title>
+<style>
+  @page { size: A4; margin: 15mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; color: #333; line-height: 1.8; font-size: 14px; }
+  .header { text-align: center; border-bottom: 2px solid #8B4513; padding-bottom: 16px; margin-bottom: 20px; }
+  .header h1 { font-size: 24px; color: #8B4513; letter-spacing: 4px; }
+  .header .sub { font-size: 13px; color: #999; margin-top: 4px; }
+  .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .info-table td { padding: 4px 8px; font-size: 13px; border: 1px solid #e0d5c7; width: 25%; }
+  .info-table .label { background: #fdf8f3; color: #8B4513; font-weight: 600; width: 15%; }
+  .section-title { font-size: 16px; color: #8B4513; border-left: 4px solid #8B4513; padding-left: 8px; margin: 20px 0 12px; }
+  .presc-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .presc-table th { background: #8B4513; color: white; padding: 6px 12px; font-size: 13px; }
+  .presc-table td { padding: 6px 12px; border-bottom: 1px solid #e0d5c7; font-size: 14px; }
+  .instructions { background: #fdf8f3; padding: 12px; border-radius: 4px; margin: 12px 0; font-size: 14px; }
+  .photos { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .photos img { width: 100px; height: 100px; object-fit: cover; border-radius: 4px; border: 1px solid #e0d5c7; }
+  .footer { margin-top: 40px; font-size: 12px; color: #999; text-align: center; border-top: 1px solid #e0d5c7; padding-top: 12px; }
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none; }
+  }
+</style></head>
+<body>
+<div class="no-print" style="text-align:right;margin-bottom:16px">
+  <button onclick="window.print()" style="padding:8px 20px;background:#8B4513;color:white;border:none;border-radius:6px;cursor:pointer;font-size:14px">打印 / 保存PDF</button>
+</div>
+<div class="header">
+  <h1>火 灮 阁 处 方 笺</h1>
+  <div class="sub">{{ visit.visit_date }} · 编号 #{{ visit.id }}</div>
+</div>
+<table class="info-table">
+  <tr><td class="label">姓名</td><td>{{ visit.patient_name }}</td><td class="label">性别</td><td>{{ visit.gender or '-' }}</td></tr>
+  <tr><td class="label">年龄</td><td>{{ visit.age if visit.age else '-' }}</td><td class="label">电话</td><td>{{ visit.phone or '-' }}</td></tr>
+</table>
+{% if visit.chief_complaint %}
+<div class="section-title">主诉</div><p>{{ visit.chief_complaint }}</p>
+{% endif %}
+{% if visit.diagnosis %}
+<div class="section-title">诊断</div><p>{{ visit.diagnosis }}</p>
+{% endif %}
+<div class="section-title">处方</div>
+{% if herbs %}
+<table class="presc-table">
+  <thead><tr><th>灵药</th><th>剂量 (g)</th></tr></thead>
+  <tbody>{% for h in herbs %}<tr><td>{{ h.name }}</td><td>{{ h.dosage }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p>暂无处方</p>{% endif %}
+{% if visit.instructions %}<div class="instructions"><strong>用法：</strong>{{ visit.instructions }}</div>{% endif %}
+<p style="text-align:right;font-weight:600">共 {{ visit.days }} 剂</p>
+{% if photos %}
+<div class="section-title">舌苔照片</div>
+<div class="photos">{% for p in photos %}<img src="{{ url_for('static',filename='uploads/'+p) }}" alt="舌苔">{% endfor %}</div>
+{% endif %}
+{% if visit.notes %}<div class="section-title">备注</div><p>{{ visit.notes }}</p>{% endif %}
+<div class="footer">火灮阁 · {{ visit.visit_date }} · 本处方仅供医疗参考</div>
+</body></html>

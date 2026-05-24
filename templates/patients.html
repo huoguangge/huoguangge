@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <h1>修仙者列表</h1>
+    <button class="btn btn-primary" onclick="toggleModal('addPatientModal')">+ 添加修仙者</button>
+</div>
+
+<div class="search-bar">
+    <input type="text" id="searchInput" placeholder="搜索姓名..." oninput="filterPatients()">
+</div>
+
+<table class="table" id="patientsTable">
+    <thead>
+        <tr>
+            <th>姓名</th>
+            <th>性别</th>
+            <th>年龄</th>
+            <th>电话</th>
+            <th>所属宗门</th>
+            <th>就诊次数</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if patients %}
+            {% for p in patients %}
+            <tr>
+                <td><a href="/patient/{{ p.id }}" class="patient-name">{{ p.name }}</a></td>
+                <td>{{ p.gender or '-' }}</td>
+                <td>{{ p.age if p.age else '-' }}</td>
+                <td>{{ p.phone or '-' }}</td>
+                <td>
+                    {% if p.family_name %}
+                        <a href="/family/{{ p.family_id }}" class="family-badge">{{ p.family_name }}</a>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge">{{ p.visit_count }}</span></td>
+                <td class="actions">
+                    <a href="/patient/{{ p.id }}" class="btn btn-sm btn-outline">查看</a>
+                    <button class="btn btn-sm btn-outline" onclick="editPatient({{ p.id }}, '{{ p.name|e }}', '{{ p.gender|e }}', {{ p.age or 0 }}, '{{ p.phone|e }}', '{{ p.address or ''|e }}', `{{ p.notes or ''|e }}`, '{{ p.family_id or '' }}', '{{ p.birth_date or '' }}', '{{ p.birth_time or '' }}')">编辑</button>
+                    <form method="POST" action="/patient/{{ p.id }}/delete" style="display:inline" onsubmit="return confirmDelete('确定删除「{{ p.name }}」吗？')">
+                        <button class="btn btn-sm btn-danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="7" class="empty-state">暂无修仙者</td></tr>
+        {% endif %}
+    </tbody>
+</table>
+
+<!-- 添加修仙者弹窗 -->
+<div id="addPatientModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('addPatientModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>添加修仙者</h2>
+            <button class="btn-close" onclick="toggleModal('addPatientModal')">&times;</button>
+        </div>
+        <form method="POST" action="/patient/add">
+            <div class="form-group">
+                <label>姓名 <span class="required">*</span></label>
+                <input type="text" name="name" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>性别</label>
+                    <select name="gender"><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select></div>
+                <div class="form-group"><label>年龄</label><input type="number" name="age" min="0" max="150" value="0"></div>
+            </div>
+            <div class="form-group"><label>电话</label><input type="text" name="phone"></div>
+            <div class="form-group"><label>地址</label><input type="text" name="address"></div>
+            <div class="form-row">
+                <div class="form-group"><label>出生日期</label><input type="date" name="birth_date" id="addBirthDate"></div>
+                <div class="form-group"><label>出生时间</label><input type="time" name="birth_time" id="addBirthTime"></div>
+            </div>
+            <div class="form-group">
+                <label>所属宗门</label>
+                <select name="family_id">
+                    <option value="">无</option>
+                    {% for f in all_families %}
+                    <option value="{{ f.id }}">{{ f.family_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group"><label>备注</label><textarea name="notes" rows="2"></textarea></div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="toggleModal('addPatientModal')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 编辑修仙者弹窗 -->
+<div id="editPatientModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('editPatientModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>编辑修仙者信息</h2>
+            <button class="btn-close" onclick="toggleModal('editPatientModal')">&times;</button>
+        </div>
+        <form id="editPatientForm" method="POST">
+            <div class="form-group"><label>姓名 <span class="required">*</span></label><input type="text" name="name" id="editName" required></div>
+            <div class="form-row">
+                <div class="form-group"><label>性别</label>
+                    <select name="gender" id="editGender"><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select></div>
+                <div class="form-group"><label>年龄</label><input type="number" name="age" id="editAge" min="0" max="150"></div>
+            </div>
+            <div class="form-group"><label>电话</label><input type="text" name="phone" id="editPhone"></div>
+            <div class="form-group"><label>地址</label><input type="text" name="address" id="editAddress"></div>
+            <div class="form-row">
+                <div class="form-group"><label>出生日期</label><input type="date" name="birth_date" id="editBirthDate"></div>
+                <div class="form-group"><label>出生时间</label><input type="time" name="birth_time" id="editBirthTime"></div>
+            </div>
+            <div class="form-group">
+                <label>所属宗门</label>
+                <select name="family_id" id="editFamilyId">
+                    <option value="">无</option>
+                    {% for f in all_families %}
+                    <option value="{{ f.id }}">{{ f.family_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group"><label>备注</label><textarea name="notes" id="editNotes" rows="2"></textarea></div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="toggleModal('editPatientModal')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleModal(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+}
+
+function editPatient(id, name, gender, age, phone, address, notes, familyId, birthDate, birthTime) {
+    document.getElementById('editPatientForm').action = '/patient/' + id + '/edit';
+    document.getElementById('editName').value = name;
+    document.getElementById('editGender').value = gender;
+    document.getElementById('editAge').value = age;
+    document.getElementById('editPhone').value = phone;
+    document.getElementById('editAddress').value = address;
+    document.getElementById('editNotes').value = notes;
+    document.getElementById('editFamilyId').value = familyId || '';
+    document.getElementById('editBirthDate').value = birthDate || '';
+    document.getElementById('editBirthTime').value = birthTime || '';
+    toggleModal('editPatientModal');
+}
+
+function filterPatients() {
+    const keyword = document.getElementById('searchInput').value.toLowerCase();
+    const rows = document.querySelectorAll('#patientsTable tbody tr');
+    rows.forEach(row => {
+        const name = row.querySelector('.patient-name')?.textContent.toLowerCase() || '';
+        row.style.display = name.includes(keyword) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

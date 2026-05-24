@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <h1>宗门管理</h1>
+    <button class="btn btn-primary" onclick="toggleModal('addFamilyModal')">+ 添加宗门</button>
+</div>
+
+{% if families %}
+<div class="family-grid">
+    {% for f in families %}
+    <a href="/family/{{ f.id }}" class="family-card family-status-{{ f.status }}">
+        <div class="family-card-header">
+            <h3>{{ f.family_name }}</h3>
+            {% if f.subscription_expiry %}
+                <span class="family-expiry-tag tag-{{ f.status }}">
+                    {% if f.status == 'expired' %}已过期 {{ -f.days_left }} 天
+                    {% elif f.status == 'soon' %}还剩 {{ f.days_left }} 天
+                    {% elif f.status == 'ok' %}{{ f.subscription_expiry }}
+                    {% elif f.status == 'good' %}{{ f.subscription_expiry }}
+                    {% else %}{{ f.subscription_expiry }}
+                    {% endif %}
+                </span>
+            {% else %}
+                <span class="family-expiry-tag tag-no-expiry">未设到期</span>
+            {% endif %}
+        </div>
+        <div class="family-card-body">
+            <div class="family-stat">
+                <span class="family-stat-num">{{ f.member_count }}</span>
+                <span class="family-stat-label">成员</span>
+            </div>
+            {% if f.contact_phone %}
+            <div class="family-phone">{{ f.contact_phone }}</div>
+            {% endif %}
+        </div>
+        {% if f.status == 'expired' %}<div class="family-card-bar bar-expired"></div>
+        {% elif f.status == 'soon' %}<div class="family-card-bar bar-soon"></div>
+        {% elif f.status == 'no_expiry' %}<div class="family-card-bar bar-neutral"></div>
+        {% else %}<div class="family-card-bar bar-ok"></div>
+        {% endif %}
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">暂无宗门，点击上方按钮添加</div>
+{% endif %}
+
+<!-- 添加宗门弹窗 -->
+<div id="addFamilyModal" class="modal" style="display:none">
+    <div class="modal-overlay" onclick="toggleModal('addFamilyModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>添加宗门</h2>
+            <button class="btn-close" onclick="toggleModal('addFamilyModal')">&times;</button>
+        </div>
+        <form method="POST" action="/family/add">
+            <div class="form-group">
+                <label>宗门名称 <span class="required">*</span></label>
+                <input type="text" name="family_name" placeholder="如：张先生宗门" required>
+            </div>
+            <div class="form-group">
+                <label>联系电话</label>
+                <input type="text" name="contact_phone">
+            </div>
+            <div class="form-group">
+                <label>年费到期日期</label>
+                <input type="date" name="subscription_expiry">
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <textarea name="notes" rows="2"></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="toggleModal('addFamilyModal')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleModal(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+}
+</script>
+{% endblock %}

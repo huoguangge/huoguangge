@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header"><h1>灵药库</h1><span class="text-muted">{{ herbs|length }} 味</span></div>
+<div class="search-bar" style="display:flex;gap:10px;align-items:center">
+    <input type="text" id="herbSearch" placeholder="搜索灵药名或拼音..." oninput="filterHerbs()">
+    <select id="catFilter" onchange="filterHerbs()" style="width:auto;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:var(--card-bg)">
+        <option value="">全部类别</option>
+        {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+</div>
+<div class="herb-table-wrap">
+<table class="table" id="herbTable">
+    <thead><tr><th>灵药</th><th>拼音</th><th>类别</th><th>性味</th><th>归经</th><th>剂量(g)</th><th>功效</th></tr></thead>
+    <tbody>
+        {% for h in herbs %}
+        <tr data-cat="{{ h.category or '' }}">
+            <td><strong>{{ h.name }}</strong></td>
+            <td class="text-muted">{{ h.pinyin }}</td>
+            <td><span class="cat-tag">{{ h.category or '-' }}</span></td>
+            <td><span class="nature-tag">{{ h.nature }}</span> {{ h.taste }}</td>
+            <td class="text-muted">{{ h.meridians }}</td>
+            <td>{{ h.min_dosage|int }}-{{ h.max_dosage|int }}</td>
+            <td>{{ h.effects }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterHerbs(){const q=document.getElementById('herbSearch').value.toLowerCase();const cat=document.getElementById('catFilter').value;document.querySelectorAll('#herbTable tbody tr').forEach(r=>{const m=r.textContent.toLowerCase().includes(q);const c=!cat||r.dataset.cat===cat;r.style.display=m&&c?'':'none'})}
+</script>
+{% endblock %}
